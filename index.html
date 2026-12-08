@@ -1,0 +1,908 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171b24">
+<title>Chess Mastery</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+<style>
+:root {
+  --bg:#171b24;
+  --panel:#222936;
+  --panel2:#2c3544;
+  --green:#81b64c;
+  --text:#f5f6fa;
+  --muted:#aab3c2;
+  --light:#eeeed2;
+  --dark:#769656;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header {
+  height:65px;
+  background:#202633;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 18px;
+  border-bottom:1px solid #394353;
+  position:sticky;
+  top:0;
+  z-index:5;
+}
+.logo {font-size:21px;font-weight:bold;color:var(--green)}
+.logo span {color:white}
+header button {padding:9px 12px}
+nav {
+  display:flex;
+  overflow-x:auto;
+  gap:5px;
+  padding:10px;
+  background:#202633;
+}
+nav button {
+  background:transparent;
+  color:var(--muted);
+  white-space:nowrap;
+}
+nav button.active {
+  background:var(--green);
+  color:#101510;
+}
+button {
+  border:0;
+  border-radius:8px;
+  padding:11px 14px;
+  background:var(--green);
+  color:#111;
+  font-weight:bold;
+  cursor:pointer;
+}
+button.secondary {background:#3b4658;color:white}
+button:disabled {opacity:.4}
+main {max-width:1100px;margin:auto;padding:16px}
+.page {display:none}
+.page.active {display:block}
+.card {
+  background:var(--panel);
+  border:1px solid #354052;
+  border-radius:13px;
+  padding:16px;
+  margin-bottom:15px;
+}
+h2 {font-size:19px;margin:0 0 14px}
+h3 {font-size:15px}
+.muted {color:var(--muted)}
+.layout {
+  display:grid;
+  grid-template-columns:minmax(0,600px) minmax(220px,1fr);
+  gap:16px;
+  align-items:start;
+}
+.board-wrap {width:100%;max-width:600px;margin:auto}
+.board {
+  width:100%;
+  aspect-ratio:1;
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  overflow:hidden;
+  border:4px solid #303a48;
+  border-radius:3px;
+}
+.square {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:clamp(24px,7.7vw,61px);
+  cursor:pointer;
+  user-select:none;
+  aspect-ratio:1;
+}
+.square.light {background:var(--light)}
+.square.dark {background:var(--dark)}
+.square.selected {background:#f6e05e!important}
+.square.last {box-shadow:inset 0 0 0 5px #e9d84d99}
+.square.target:after {
+  content:"";
+  width:25%;
+  height:25%;
+  border-radius:50%;
+  background:#17201955;
+  position:absolute;
+}
+.square.capture:after {
+  content:"";
+  position:absolute;
+  inset:3px;
+  border:5px solid #17201966;
+  border-radius:50%;
+}
+.square .piece {
+  position:relative;
+  z-index:1;
+  line-height:1;
+  filter:drop-shadow(1px 2px 1px #0005);
+}
+.square.whitepiece {color:#fff;text-shadow:1px 2px 2px #333}
+.square.blackpiece {color:#171717;text-shadow:1px 1px 1px #aaa}
+.coord {
+  position:absolute;
+  bottom:2px;
+  left:3px;
+  font-size:10px;
+  font-weight:bold;
+  opacity:.75;
+  pointer-events:none;
+}
+.status {
+  background:#303a49;
+  padding:12px;
+  border-radius:9px;
+  text-align:center;
+  margin:12px 0;
+  font-weight:bold;
+}
+.controls {display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.controls button {flex:1;min-width:75px}
+.move-list {
+  height:230px;
+  overflow-y:auto;
+  background:#18202b;
+  border-radius:9px;
+  padding:10px;
+  font-size:14px;
+}
+.move-row {
+  display:grid;
+  grid-template-columns:35px 1fr 1fr;
+  padding:6px;
+  border-bottom:1px solid #303a48;
+}
+.move-row:nth-child(even) {background:#ffffff08}
+select,input {
+  width:100%;
+  padding:11px;
+  background:#18202b;
+  border:1px solid #465267;
+  border-radius:8px;
+  color:white;
+  margin:6px 0 12px;
+}
+.stat-grid {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:10px;
+}
+.stat {
+  background:var(--panel2);
+  padding:15px;
+  border-radius:10px;
+}
+.stat strong {
+  display:block;
+  color:var(--green);
+  font-size:25px;
+  margin-top:7px;
+}
+.timer {
+  font-size:28px;
+  font-weight:bold;
+  text-align:center;
+  background:#18202b;
+  border-radius:9px;
+  padding:12px;
+}
+.lesson {
+  padding:13px;
+  background:var(--panel2);
+  border-radius:9px;
+  margin:9px 0;
+}
+.lesson p {color:var(--muted);line-height:1.5}
+.progressbar {
+  height:12px;
+  background:#414b5b;
+  border-radius:10px;
+  overflow:hidden;
+}
+.progressbar div {
+  height:100%;
+  width:0%;
+  background:var(--green);
+}
+#toast {
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#303a49;
+  padding:12px 18px;
+  border-radius:9px;
+  display:none;
+  z-index:10;
+}
+@media(max-width:760px) {
+  .layout {grid-template-columns:1fr}
+  main {padding:10px}
+  .square {font-size:clamp(24px,10.5vw,53px)}
+  .board-wrap {max-width:560px}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="logo">♟ <span>CHESS</span> MASTERY</div>
+  <button onclick="showPage('progress')">My progress</button>
+</header>
+
+<nav>
+  <button class="active" data-page="game" onclick="showPage('game')">♟ Play</button>
+  <button data-page="training" onclick="showPage('training')">⚡ Training</button>
+  <button data-page="openings" onclick="showPage('openings')">♞ Openings</button>
+  <button data-page="endgames" onclick="showPage('endgames')">♜ Endgames</button>
+  <button data-page="progress" onclick="showPage('progress')">📊 Progress</button>
+</nav>
+
+<main>
+
+<!-- GAME -->
+<section id="game" class="page active">
+  <div class="layout">
+    <div class="card">
+      <h2>Play Chess</h2>
+
+      <label class="muted">Game mode</label>
+      <select id="mode" onchange="newGame()">
+        <option value="computer">Play against computer</option>
+        <option value="local">Two-player local game</option>
+      </select>
+
+      <label class="muted">Computer difficulty</label>
+      <select id="difficulty">
+        <option value="easy">Beginner</option>
+        <option value="medium" selected>Intermediate</option>
+        <option value="hard">Advanced</option>
+      </select>
+
+      <div class="status" id="status">White to move</div>
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+      </div>
+
+      <div class="controls">
+        <button class="secondary" onclick="undoMove()">↶ Undo</button>
+        <button class="secondary" onclick="flipBoard()">⇅ Flip</button>
+        <button class="secondary" onclick="newGame()">＋ New game</button>
+      </div>
+      <div class="controls">
+        <button class="secondary" onclick="giveUp()">Resign</button>
+        <button class="secondary" onclick="offerDraw()">Offer draw</button>
+      </div>
+      <p class="muted" style="font-size:12px">
+        Tap a piece, then tap its destination. You can also drag pieces.
+      </p>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Game clock</h2>
+        <div class="timer" id="clock">10:00</div>
+        <label class="muted">Time control</label>
+        <select id="timeControl" onchange="newGame()">
+          <option value="1">1 minute</option>
+          <option value="3">3 minutes</option>
+          <option value="5">5 minutes</option>
+          <option value="10" selected>10 minutes</option>
+          <option value="15">15 minutes</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <h2>Move history</h2>
+        <div class="move-list" id="moves">No moves yet.</div>
+        <div class="controls">
+          <button class="secondary" onclick="goBack()">Previous</button>
+          <button class="secondary" onclick="goForward()">Next</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Captured pieces</h2>
+        <p id="captured" class="muted">No captures yet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRAINING -->
+<section id="training" class="page">
+  <div class="card">
+    <h2>Daily Training Academy</h2>
+    <p class="muted">Your daily target is 60 minutes.</p>
+    <div class="stat-grid">
+      <div class="stat">Training today<strong id="trainingTime">0 min</strong></div>
+      <div class="stat">Daily goal<strong>60 min</strong></div>
+    </div>
+    <div class="progressbar" style="margin-top:14px">
+      <div id="dailyProgress"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Training timer</h2>
+    <div class="timer" id="trainingClock">00:00</div>
+    <div class="controls">
+      <button onclick="startTraining()">Start</button>
+      <button class="secondary" onclick="pauseTraining()">Pause</button>
+      <button class="secondary" onclick="resetTraining()">Reset</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Your 60-minute routine</h2>
+    <div class="lesson">♞ 15 minutes — Tactical puzzles</div>
+    <div class="lesson">🧠 10 minutes — Calculation training</div>
+    <div class="lesson">📖 10 minutes — Opening theory</div>
+    <div class="lesson">♜ 10 minutes — Endgame technique</div>
+    <div class="lesson">♟ 10 minutes — Serious game</div>
+    <div class="lesson">🔍 5 minutes — Analyse mistakes</div>
+  </div>
+
+  <div class="card">
+    <h2>Calculation checklist</h2>
+    <p class="muted">Before choosing a move, ask:</p>
+    <div class="lesson">1. Are there any checks?</div>
+    <div class="lesson">2. Can I capture something?</div>
+    <div class="lesson">3. Is my opponent threatening something?</div>
+    <div class="lesson">4. What happens after my move?</div>
+    <div class="lesson">5. What is my opponent's strongest reply?</div>
+  </div>
+</section>
+
+<!-- OPENINGS -->
+<section id="openings" class="page">
+  <div class="card">
+    <h2>Opening Academy</h2>
+    <p class="muted">Learn the ideas behind the moves, not just memorised sequences.</p>
+
+    <div class="lesson">
+      <h3>1. Italian Game</h3>
+      <strong>1. e4 e5 2. Nf3 Nc6 3. Bc4</strong>
+      <p>Develop your knight, control the centre and aim your bishop towards f7.</p>
+    </div>
+
+    <div class="lesson">
+      <h3>2. Ruy Lopez</h3>
+      <strong>1. e4 e5 2. Nf3 Nc6 3. Bb5</strong>
+      <p>Develop your bishop and apply pressure to the knight defending e5.</p>
+    </div>
+
+    <div class="lesson">
+      <h3>3. Queen's Gambit</h3>
+      <strong>1. d4 d5 2. c4</strong>
+      <p>Challenge Black's central pawn and fight for central control.</p>
+    </div>
+
+    <div class="lesson">
+      <h3>4. Sicilian Defence</h3>
+      <strong>1. e4 c5</strong>
+      <p>Black fights for the centre asymmetrically and creates active counterplay.</p>
+    </div>
+
+    <div class="lesson">
+      <h3>5. French Defence</h3>
+      <strong>1. e4 e6 2. d4 d5</strong>
+      <p>Black challenges White's centre with a solid pawn structure.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ENDGAMES -->
+<section id="endgames" class="page">
+  <div class="card">
+    <h2>Endgame Academy</h2>
+    <div class="lesson">
+      <h3>King and Queen versus King</h3>
+      <p>Use your queen to restrict the enemy king, bring your king closer and force the king towards the edge.</p>
+    </div>
+    <div class="lesson">
+      <h3>King and Rook versus King</h3>
+      <p>Use the rook to cut off ranks or files. Bring your king closer to support the final checkmate.</p>
+    </div>
+    <div class="lesson">
+      <h3>King and Pawn Endgames</h3>
+      <p>Learn opposition, key squares, passed pawns and the importance of king activity.</p>
+    </div>
+    <div class="lesson">
+      <h3>Bishop and Knight Endgames</h3>
+      <p>Study piece coordination, king activity and the special mating patterns.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROGRESS -->
+<section id="progress" class="page">
+  <div class="card">
+    <h2>Your Progress</h2>
+    <div class="stat-grid">
+      <div class="stat">Games played<strong id="games">0</strong></div>
+      <div class="stat">Wins<strong id="wins">0</strong></div>
+      <div class="stat">Losses<strong id="losses">0</strong></div>
+      <div class="stat">Draws<strong id="draws">0</strong></div>
+      <div class="stat">Training minutes<strong id="totalMinutes">0</strong></div>
+      <div class="stat">Current streak<strong id="streak">0 days</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Chess rating tracker</h2>
+    <p class="muted">Enter your actual Chess.com rating manually.</p>
+    <input id="ratingInput" type="number" min="0" max="4000" placeholder="Enter your current rating">
+    <button onclick="saveRating()">Save rating</button>
+    <h3 id="ratingDisplay">Rating not entered</h3>
+    <div id="ratingHistory" class="muted"></div>
+  </div>
+
+  <div class="card">
+    <h2>Training history</h2>
+    <div id="history">No training recorded yet.</div>
+  </div>
+</section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const game = new Chess();
+
+const symbols = {
+  wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",
+  bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚"
+};
+
+let selected = null;
+let flipped = false;
+let lastMove = null;
+let reviewIndex = null;
+let clockInterval = null;
+let whiteTime = 600;
+let blackTime = 600;
+let trainingInterval = null;
+let trainingSeconds = 0;
+let trainingStarted = false;
+let stats = JSON.parse(localStorage.getItem("cm_stats") || '{"games":0,"wins":0,"losses":0,"draws":0,"minutes":0,"streak":0}');
+let ratings = JSON.parse(localStorage.getItem("cm_ratings") || "[]");
+let trainingHistory = JSON.parse(localStorage.getItem("cm_history") || "[]");
+let gameFinished = false;
+
+function toast(message) {
+  const el=document.getElementById("toast");
+  el.textContent=message;
+  el.style.display="block";
+  setTimeout(()=>el.style.display="none",2000);
+}
+
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll("nav button").forEach(b=>{
+    b.classList.toggle("active",b.dataset.page===id);
+  });
+  if(id==="progress") updateProgress();
+  if(id==="training") updateTraining();
+}
+
+function renderBoard() {
+  const board=document.getElementById("board");
+  board.innerHTML="";
+  const files=flipped?"hgfedcba":"abcdefgh";
+  const ranks=flipped?"12345678":"87654321";
+
+  for(const rank of ranks) {
+    for(const file of files) {
+      const square=file+rank;
+      const piece=game.get(square);
+      const div=document.createElement("div");
+      const fileIndex="abcdefgh".indexOf(file);
+      const rankIndex=8-Number(rank);
+
+      div.className="square "+((fileIndex+rankIndex)%2===0?"light":"dark");
+
+      if(selected===square) div.classList.add("selected");
+      if(lastMove && (lastMove.from===square || lastMove.to===square)) div.classList.add("last");
+
+      if(selected) {
+        const legal=game.moves({square:selected,verbose:true});
+        const target=legal.find(m=>m.to===square);
+        if(target) div.classList.add(target.captured?"capture":"target");
+      }
+
+      if(piece) {
+        const color=piece.color==="w"?"whitepiece":"blackpiece";
+        div.innerHTML='<span class="piece '+color+'">'+symbols[piece.color+piece.type]+'</span>';
+      }
+
+      if((!flipped && file==="a") || (flipped && file==="h")) {
+        const coord=document.createElement("span");
+        coord.className="coord";
+        coord.textContent=rank;
+        div.appendChild(coord);
+      }
+
+      if((!flipped && rank==="1") || (flipped && rank==="8")) {
+        const coord=document.createElement("span");
+        coord.className="coord";
+        coord.style.left="auto";
+        coord.style.right="3px";
+        coord.textContent=file;
+        div.appendChild(coord);
+      }
+
+      div.onclick=()=>clickSquare(square);
+      div.draggable=!!piece;
+      div.ondragstart=e=>{
+        if(piece) {
+          selected=square;
+          e.dataTransfer.setData("text/plain",square);
+        }
+      };
+      div.ondragover=e=>e.preventDefault();
+      div.ondrop=e=>{
+        e.preventDefault();
+        const from=e.dataTransfer.getData("text/plain");
+        if(from) makeMove(from,square);
+      };
+      board.appendChild(div);
+    }
+  }
+
+  updateStatus();
+  updateMoves();
+  updateCaptured();
+}
+
+function clickSquare(square) {
+  if(gameFinished || reviewIndex!==null) return;
+  if(document.getElementById("mode").value==="computer" && game.turn()==="b") return;
+
+  const piece=game.get(square);
+  if(!selected) {
+    if(piece && piece.color===game.turn()) {
+      selected=square;
+      renderBoard();
+    }
+    return;
+  }
+
+  if(selected===square) {
+    selected=null;
+    renderBoard();
+    return;
+  }
+
+  if(piece && piece.color===game.turn()) {
+    selected=square;
+    renderBoard();
+    return;
+  }
+
+  makeMove(selected,square);
+}
+
+function makeMove(from,to) {
+  try {
+    const move=game.move({from,to,promotion:"q"});
+    if(!move) {
+      selected=null;
+      renderBoard();
+      return;
+    }
+    lastMove={from,to};
+    selected=null;
+    reviewIndex=null;
+    renderBoard();
+    checkGameOver();
+
+    if(!gameFinished && document.getElementById("mode").value==="computer" && game.turn()==="b") {
+      setTimeout(computerMove,350);
+    }
+  } catch(e) {
+    selected=null;
+    renderBoard();
+  }
+}
+
+function updateStatus() {
+  const el=document.getElementById("status");
+  if(game.isCheckmate()) {
+    el.textContent="CHECKMATE — "+(game.turn()==="w"?"Black":"White")+" wins!";
+  } else if(game.isDraw()) {
+    el.textContent="Game drawn";
+  } else if(game.inCheck()) {
+    el.textContent=(game.turn()==="w"?"White":"Black")+" is in check!";
+  } else {
+    el.textContent=(game.turn()==="w"?"White":"Black")+" to move";
+  }
+}
+
+function updateMoves() {
+  const moves=game.history();
+  const el=document.getElementById("moves");
+  if(!moves.length) {
+    el.textContent="No moves yet.";
+    return;
+  }
+  el.innerHTML="";
+  for(let i=0;i<moves.length;i+=2) {
+    const row=document.createElement("div");
+    row.className="move-row";
+    row.innerHTML="<span>"+(i/2+1)+".</span><span>"+moves[i]+"</span><span>"+(moves[i+1]||"")+"</span>";
+    el.appendChild(row);
+  }
+  el.scrollTop=el.scrollHeight;
+}
+
+function updateCaptured() {
+  const initial={w:16,b:16};
+  const current=game.board().flat().filter(Boolean);
+  const counts={w:0,b:0};
+  current.forEach(p=>counts[p.color]++);
+  const whiteCaptured=16-counts.b;
+  const blackCaptured=16-counts.w;
+  document.getElementById("captured").textContent=
+    "White captured: "+whiteCaptured+" pieces | Black captured: "+blackCaptured+" pieces";
+}
+
+function computerMove() {
+  if(gameFinished || game.turn()!=="b") return;
+  const moves=game.moves({verbose:true});
+  if(!moves.length) return;
+
+  const difficulty=document.getElementById("difficulty").value;
+  let chosen;
+
+  if(difficulty==="easy") {
+    chosen=moves[Math.floor(Math.random()*moves.length)];
+  } else {
+    chosen=chooseComputerMove(moves,difficulty==="medium"?1:2);
+  }
+
+  game.move(chosen);
+  lastMove={from:chosen.from,to:chosen.to};
+  renderBoard();
+  checkGameOver();
+}
+
+function chooseComputerMove(moves,depth) {
+  const values={p:100,n:320,b:330,r:500,q:900,k:20000};
+  let best=-Infinity;
+  let choices=[];
+
+  moves.forEach(move=>{
+    game.move(move);
+    let score=materialScore();
+    if(game.inCheckmate()) score+=100000;
+    else if(game.inCheck()) score+=20;
+    if(depth>1 && !game.game_over()) {
+      const replies=game.moves({verbose:true});
+      let worst=Infinity;
+      replies.forEach(reply=>{
+        game.move(reply);
+        worst=Math.min(worst,materialScore());
+        game.undo();
+      });
+      score=worst;
+    }
+    game.undo();
+
+    if(score>best) {
+      best=score;
+      choices=[move];
+    } else if(score===best) choices.push(move);
+  });
+  return choices[Math.floor(Math.random()*choices.length)];
+}
+
+function materialScore() {
+  const values={p:100,n:320,b:330,r:500,q:900,k:0};
+  let score=0;
+  game.board().flat().filter(Boolean).forEach(p=>{
+    score+=(p.color==="b"?1:-1)*values[p.type];
+  });
+  return score;
+}
+
+function checkGameOver() {
+  if(!game.game_over()) return;
+  gameFinished=true;
+  clearInterval(clockInterval);
+  const result=game.in_checkmate()?(game.turn()==="w"?"Black":"White"):"draw";
+  stats.games++;
+  if(result==="White") stats.wins++;
+  else if(result==="Black") stats.losses++;
+  else stats.draws++;
+  localStorage.setItem("cm_stats",JSON.stringify(stats));
+  updateProgress();
+  toast(result==="draw"?"Game drawn":result+" wins!");
+}
+
+function newGame() {
+  game.reset();
+  selected=null;
+  lastMove=null;
+  reviewIndex=null;
+  gameFinished=false;
+  whiteTime=Number(document.getElementById("timeControl").value)*60;
+  blackTime=whiteTime;
+  clearInterval(clockInterval);
+  updateClock();
+  renderBoard();
+  if(document.getElementById("mode").value==="computer") {
+    toast("New game started. You play White.");
+  } else {
+    toast("New two-player game started.");
+  }
+}
+
+function undoMove() {
+  if(game.history().length===0) return;
+  game.undo();
+  if(document.getElementById("mode").value==="computer" && game.turn()==="b") game.undo();
+  gameFinished=false;
+  selected=null;
+  lastMove=null;
+  renderBoard();
+}
+
+function flipBoard() {
+  flipped=!flipped;
+  renderBoard();
+}
+
+function giveUp() {
+  if(gameFinished) return;
+  if(!confirm("Resign this game?")) return;
+  gameFinished=true;
+  clearInterval(clockInterval);
+  toast("Game resigned.");
+}
+
+function offerDraw() {
+  if(gameFinished) return;
+  if(confirm("Agree to end this game as a draw?")) {
+    gameFinished=true;
+    stats.games++;
+    stats.draws++;
+    localStorage.setItem("cm_stats",JSON.stringify(stats));
+    updateProgress();
+    toast("Draw agreed.");
+  }
+}
+
+function goBack() {
+  if(game.history().length===0) return;
+  undoMove();
+}
+
+function goForward() {
+  toast("Forward navigation is available in the full move review feature in a future update.");
+}
+
+function updateClock() {
+  const active=game.turn()==="w"?whiteTime:blackTime;
+  const min=Math.floor(active/60);
+  const sec=active%60;
+  document.getElementById("clock").textContent=
+    String(min).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+}
+
+function startClock() {
+  if(clockInterval) return;
+  clockInterval=setInterval(()=>{
+    if(gameFinished) return;
+    if(game.turn()==="w") whiteTime--;
+    else blackTime--;
+    updateClock();
+    if(whiteTime<=0 || blackTime<=0) {
+      gameFinished=true;
+      clearInterval(clockInterval);
+      toast(whiteTime<=0?"White ran out of time":"Black ran out of time");
+    }
+  },1000);
+}
+
+document.getElementById("board").addEventListener("click",()=>{
+  if(!clockInterval && !gameFinished) startClock();
+});
+
+function startTraining() {
+  if(trainingInterval) return;
+  trainingStarted=true;
+  trainingInterval=setInterval(()=>{
+    trainingSeconds++;
+    updateTrainingClock();
+  },1000);
+}
+
+function pauseTraining() {
+  clearInterval(trainingInterval);
+  trainingInterval=null;
+  if(trainingStarted && trainingSeconds>0) saveTraining();
+}
+
+function resetTraining() {
+  pauseTraining();
+  trainingSeconds=0;
+  updateTrainingClock();
+}
+
+function updateTrainingClock() {
+  const m=Math.floor(trainingSeconds/60);
+  const s=trainingSeconds%60;
+  document.getElementById("trainingClock").textContent=
+    String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+
+function saveTraining() {
+  const minutes=Math.floor(trainingSeconds/60);
+  if(minutes<1) return;
+  stats.minutes+=minutes;
+  trainingHistory.push({date:new Date().toLocaleDateString(),minutes});
+  localStorage.setItem("cm_stats",JSON.stringify(stats));
+  localStorage.setItem("cm_history",JSON.stringify(trainingHistory));
+  trainingSeconds%=60;
+  updateTraining();
+}
+
+function updateTraining() {
+  const today=new Date().toLocaleDateString();
+  const mins=trainingHistory.filter(x=>x.date===today).reduce((a,b)=>a+b.minutes,0);
+  document.getElementById("trainingTime").textContent=mins+" min";
+  document.getElementById("dailyProgress").style.width=Math.min(100,mins/60*100)+"%";
+}
+
+function saveRating() {
+  const value=Number(document.getElementById("ratingInput").value);
+  if(!value || value<0 || value>4000) {
+    toast("Enter a valid rating.");
+    return;
+  }
+  ratings.push({date:new Date().toLocaleDateString(),value});
+  localStorage.setItem("cm_ratings",JSON.stringify(ratings));
+  updateProgress();
+  toast("Rating saved.");
+}
+
+function updateProgress() {
+  document.getElementById("games").textContent=stats.games;
+  document.getElementById("wins").textContent=stats.wins;
+  document.getElementById("losses").textContent=stats.losses;
+  document.getElementById("draws").textContent=stats.draws;
+  document.getElementById("totalMinutes").textContent=stats.minutes;
+  document.getElementById("streak").textContent=stats.streak+" days";
+  document.getElementById("ratingDisplay").textContent=ratings.length?
+    "Latest rating: "+ratings[ratings.length-1].value:"Rating not entered";
+  document.getElementById("ratingHistory").innerHTML=ratings.slice(-10).reverse().map(x=>
+    x.date+" — "+x.value).join("<br>");
+  document.getElementById("history").innerHTML=trainingHistory.slice(-10).reverse().map(x=>
+    x.date+" — "+x.minutes+" minutes").join("<br>")||"No training recorded yet.";
+}
+
+renderBoard();
+updateProgress();
+updateTraining();
+updateClock();
+</script>
+</body>
+</html>
